@@ -1,0 +1,22 @@
+# Compilação e dependências Java / Maven
+backend/target/
+backend/.mvn/
+*.class
+*.jar
+*.war
+*.ear
+
+# Arquivos de ambiente e segredos locais
+.env
+*.local
+
+# IDEs (IntelliJ IDEA / VS Code)
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

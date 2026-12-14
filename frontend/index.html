@@ -1,0 +1,297 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barbearia Terabits — Agendamento</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Barbearia Terabits</h1>
+    </div>
+    <div id="userBar" class="user-bar hidden">
+      <span id="userGreeting"></span>
+      <button class="btn btn-secondary btn-sm" onclick="sair()">Sair</button>
+    </div>
+  </header>
+
+  <main id="authSection" class="container auth-wrapper">
+    <div class="tabs">
+      <button id="tabLogin" class="tab-btn active" onclick="mostrarAba('login')">Entrar</button>
+      <button id="tabCadastro" class="tab-btn" onclick="mostrarAba('cadastro')">Criar Conta</button>
+    </div>
+
+    <div id="authErro" class="msg-erro hidden"></div>
+
+    <div id="cardLogin" class="card">
+      <h2>Acessar minha conta</h2>
+      <form id="loginForm" class="form-stack">
+        <div>
+          <label for="loginEmail">E-mail</label>
+          <input type="email" id="loginEmail" placeholder="seu@email.com" required />
+        </div>
+        <div>
+          <label for="loginSenha">Senha</label>
+          <input type="password" id="loginSenha" placeholder="Sua senha" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Entrar</button>
+      </form>
+    </div>
+
+    <div id="cardCadastro" class="card hidden">
+      <h2>Cadastro de Cliente</h2>
+      <form id="cadastroForm" class="form-stack">
+        <div>
+          <label for="cadNome">Nome completo</label>
+          <input type="text" id="cadNome" placeholder="Ex: João Silva" required />
+        </div>
+        <div>
+          <label for="cadEmail">E-mail</label>
+          <input type="email" id="cadEmail" placeholder="joao@email.com" required />
+        </div>
+        <div>
+          <label for="cadTelefone">WhatsApp / Telefone</label>
+          <input type="text" id="cadTelefone" placeholder="(81) 99999-9999" required />
+        </div>
+        <div>
+          <label for="cadSenha">Senha</label>
+          <input type="password" id="cadSenha" placeholder="Mínimo 4 caracteres" minlength="4" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Cadastrar e Entrar</button>
+      </form>
+    </div>
+  </main>
+
+  <main id="appSection" class="container hidden">
+    <div class="card">
+      <h2 id="formTitulo">Novo Agendamento</h2>
+      <form id="agendamentoForm">
+        <input type="hidden" id="agendamentoId" />
+        <div class="form-grid">
+          <div>
+            <label for="servico">Serviço</label>
+            <select id="servico" required>
+              <option value="Corte Social">Corte Social — R$ 35</option>
+              <option value="Degradê / Navalhado">Degradê / Navalhado — R$ 45</option>
+              <option value="Barba Completa">Barba Completa — R$ 30</option>
+              <option value="Combo Corte + Barba">Combo Corte + Barba — R$ 65</option>
+            </select>
+          </div>
+          <div>
+            <label for="barbeiro">Barbeiro</label>
+            <select id="barbeiro" required>
+              <option value="Carlos">Carlos</option>
+              <option value="Rafael">Rafael</option>
+              <option value="Mateus">Mateus</option>
+            </select>
+          </div>
+          <div>
+            <label for="dataHora">Data e Horário</label>
+            <input type="datetime-local" id="dataHora" required />
+          </div>
+          <div id="campoStatus" class="hidden">
+            <label for="status">Status</label>
+            <select id="status">
+              <option value="AGENDADO">AGENDADO</option>
+              <option value="CONCLUIDO">CONCLUIDO</option>
+              <option value="CANCELADO">CANCELADO</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top: 16px; display: flex; gap: 8px;">
+          <button type="submit" class="btn btn-primary">Salvar Agendamento</button>
+          <button type="button" id="cancelarEdicaoBtn" class="btn btn-secondary hidden" onclick="resetarFormAgendamento()">Cancelar Edição</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Meus Horários Agendados</h3>
+      <div id="listaAgendamentos"></div>
+    </div>
+  </main>
+
+  <script>
+    let usuarioLogado = JSON.parse(localStorage.getItem('barbearia_user') || 'null');
+
+    function mostrarAba(aba) {
+      document.getElementById('authErro').classList.add('hidden');
+      const isLogin = aba === 'login';
+      document.getElementById('tabLogin').classList.toggle('active', isLogin);
+      document.getElementById('tabCadastro').classList.toggle('active', !isLogin);
+      document.getElementById('cardLogin').classList.toggle('hidden', !isLogin);
+      document.getElementById('cardCadastro').classList.toggle('hidden', isLogin);
+    }
+
+    function exibirErroAuth(msg) {
+      const box = document.getElementById('authErro');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function atualizarTela() {
+      const authSection = document.getElementById('authSection');
+      const appSection = document.getElementById('appSection');
+      const userBar = document.getElementById('userBar');
+
+      if (usuarioLogado) {
+        authSection.classList.add('hidden');
+        appSection.classList.remove('hidden');
+        userBar.classList.remove('hidden');
+        document.getElementById('userGreeting').textContent = `Olá, ${usuarioLogado.nome}`;
+        carregarAgendamentos();
+      } else {
+        authSection.classList.remove('hidden');
+        appSection.classList.add('hidden');
+        userBar.classList.add('hidden');
+      }
+    }
+
+    function sair() {
+      usuarioLogado = null;
+      localStorage.removeItem('barbearia_user');
+      atualizarTela();
+    }
+
+    document.getElementById('cadastroForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        nome: document.getElementById('cadNome').value,
+        email: document.getElementById('cadEmail').value,
+        telefone: document.getElementById('cadTelefone').value,
+        senha: document.getElementById('cadSenha').value
+      };
+      const res = await fetch('/api/auth/cadastro', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        exibirErroAuth(data.erro || 'Erro ao cadastrar');
+        return;
+      }
+      usuarioLogado = data;
+      localStorage.setItem('barbearia_user', JSON.stringify(data));
+      e.target.reset();
+      atualizarTela();
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        email: document.getElementById('loginEmail').value,
+        senha: document.getElementById('loginSenha').value
+      };
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        exibirErroAuth(data.erro || 'Falha no login');
+        return;
+      }
+      usuarioLogado = data;
+      localStorage.setItem('barbearia_user', JSON.stringify(data));
+      e.target.reset();
+      atualizarTela();
+    });
+
+    async function carregarAgendamentos() {
+      const res = await fetch(`/api/agendamentos/usuario/${usuarioLogado.id}`);
+      const lista = await res.json();
+      const container = document.getElementById('listaAgendamentos');
+
+      if (!lista.length) {
+        container.innerHTML = '<p style="color:#94a3b8;">Você ainda não possui cortes agendados.</p>';
+        return;
+      }
+
+      container.innerHTML = lista.map(ag => `
+        <div class="agendamento-item">
+          <div class="agendamento-info">
+            <strong>${esc(ag.servico)}</strong>
+            <span class="badge ${esc(ag.status)}">${esc(ag.status)}</span>
+            <div class="agendamento-meta">
+              Barbeiro: <strong>${esc(ag.barbeiro)}</strong> • Data: <strong>${formatarData(ag.dataHora)}</strong>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-secondary btn-sm" onclick='editarAgendamento(${JSON.stringify(ag)})'>Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="excluirAgendamento(${ag.id})">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function editarAgendamento(ag) {
+      document.getElementById('formTitulo').textContent = 'Editar Agendamento';
+      document.getElementById('agendamentoId').value = ag.id;
+      document.getElementById('servico').value = ag.servico;
+      document.getElementById('barbeiro').value = ag.barbeiro;
+      document.getElementById('dataHora').value = ag.dataHora.slice(0, 16);
+      document.getElementById('status').value = ag.status;
+      document.getElementById('campoStatus').classList.remove('hidden');
+      document.getElementById('cancelarEdicaoBtn').classList.remove('hidden');
+    }
+
+    function resetarFormAgendamento() {
+      document.getElementById('formTitulo').textContent = 'Novo Agendamento';
+      document.getElementById('agendamentoId').value = '';
+      document.getElementById('agendamentoForm').reset();
+      document.getElementById('campoStatus').classList.add('hidden');
+      document.getElementById('cancelarEdicaoBtn').classList.add('hidden');
+    }
+
+    document.getElementById('agendamentoForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('agendamentoId').value;
+      const payload = {
+        usuarioId: usuarioLogado.id,
+        servico: document.getElementById('servico').value,
+        barbeiro: document.getElementById('barbeiro').value,
+        dataHora: document.getElementById('dataHora').value,
+        status: document.getElementById('status').value
+      };
+
+      const url = id ? `/api/agendamentos/${id}` : '/api/agendamentos';
+      const method = id ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.erro || 'Erro ao salvar agendamento');
+        return;
+      }
+
+      resetarFormAgendamento();
+      carregarAgendamentos();
+    });
+
+    async function excluirAgendamento(id) {
+      await fetch(`/api/agendamentos/${id}`, { method: 'DELETE' });
+      carregarAgendamentos();
+    }
+
+    function formatarData(iso) {
+      return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    atualizarTela();
+  </script>
+</body>
+</html>
